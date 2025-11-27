@@ -1,0 +1,1192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Ateneo HEats — Food Recommender</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+
+  <style>
+    :root{
+      --accent:#f59b2b;
+      --accent-dark:#ee8a10;
+      --muted:#f4f6f8;
+      --card-bg:#ffffff;
+      --text-muted:#6b7280;
+      font-family:"Inter","Segoe UI",Roboto,sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:#fbfbfd;color:#111;line-height:1.45}
+    nav{
+      background:#fff;border-bottom:1px solid #e6e7eb;padding:12px 20px;
+      display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:40;
+    }
+    .logo{font-weight:700;color:#111}
+    .links{display:flex;gap:18px}
+    .links a{color:#374151;text-decoration:none;font-size:14px}
+
+    header.hero{
+      background:linear-gradient(180deg,var(--accent),var(--accent-dark));
+      color:#fff;padding:52px 20px;text-align:center;
+    }
+    header.hero h1{margin:0;font-size:30px}
+    header.hero p{margin:10px auto 18px;max-width:720px;opacity:.95}
+    .searchbar{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+    .searchbar input[type="search"]{
+      width:60%;min-width:260px;max-width:520px;padding:12px 14px;border-radius:8px;border:none;outline:none;font-size:15px;
+    }
+
+    .container{max-width:1100px;margin:28px auto;padding:0 18px}
+    .controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center;margin-bottom:22px}
+    .controls select,.controls input[type="number"],.controls input[type="text"]{
+      padding:10px 12px;border-radius:8px;border:1px solid #e6e7eb;background:#fff;font-size:14px;min-width:150px
+    }
+    .btn{background:var(--accent);color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer}
+    .secondary{background:#fff;border:1px solid #ddd;color:#333}
+
+    .main-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .top-row {
+      display: flex;
+      gap: 20px;
+      height: 500px;
+    }
+
+    .map-section {
+      flex: 1;
+      min-width: 60%;
+      min-height: 0;
+    }
+
+    .results-section {
+      flex: 1;
+      min-width: 40%;
+      display: flex;
+      flex-direction: column; /* so header + grid stack vertically */
+    }
+
+    .results-section > #results {
+      flex: 1;             /* take all remaining height under the header */
+      min-width: 40%;
+      overflow-y: auto;    /* enable vertical scrolling */
+      padding-right: 4px;  /* optional: avoid scrollbar overlaying content */
+    }
+
+
+    .map-card {
+      width: 100%;
+      height: 280px;   /* smaller map like you wanted */
+      border-radius: 10px;
+    }
+
+    .explain-section {
+      background: #fff;
+      padding: 16px;
+      border-radius: 10px;
+      box-shadow: 0 6px 18px rgba(0,0,0,.06);
+      margin-top: 10px;
+    }
+
+    .map-area{background:#fff;padding:16px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.06);margin-bottom:18px}
+    .map-card{width:100%;height:350px;border-radius:8px;overflow:hidden;position:relative;background:#f2f2f2}
+    .map-card img{width:100%;height:100%;object-fit:cover;display:block}
+
+    .marker{
+      position:absolute;transform:translate(-50%,-100%);width:14px;height:14px;border-radius:50%;
+      background:var(--accent-dark);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.15);
+      display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700;cursor:pointer;
+    }
+    .marker .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);}
+
+    .results-grid{display:grid;grid-template-columns:repeat(1, 1fr);gap:14px}
+    @media(min-width:880px){ .results-grid{grid-template-columns:repeat(1,1fr)} }
+
+    .card{background:#fff;border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(0,0,0,.05);display:flex;gap:12px}
+    .thumb{flex:0 0 140px;height:100px;border-radius:8px;overflow:hidden}
+    .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+
+    .meta{flex:1;display:flex;flex-direction:column;gap:6px}
+    .meta h3{margin:0;font-size:16px}
+    .meta p{margin:0;color:var(--text-muted);font-size:13px}
+    .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+    .badge{background:#fff3e0;color:#9a5b00;padding:6px 10px;border-radius:999px;font-size:12px;border:1px solid rgba(0,0,0,.04)}
+
+    .meta-row{display:flex;justify-content:space-between;color:var(--text-muted);font-size:13px;margin-top:8px}
+    .why{font-size:13px;color:#374151;background:#f8fafc;padding:8px;border-radius:8px;border:1px solid #eef2ff}
+
+    .small{font-size:13px;color:var(--text-muted)}
+    footer{padding:20px;text-align:center;color:var(--text-muted);font-size:13px}
+
+      #mapCard {
+    width: 100%;
+    height: 430px;
+    border-radius: 9px;
+  }
+
+  </style>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+
+<body>
+<nav>
+  <div class="logo">Ateneo HEats</div>
+  </div>
+</nav>
+
+<header class="hero" id="home">
+  <h1>Find Your Perfect Campus Meal</h1>
+  <p>Smart recommendations based on your preferences, budget, and location.</p>
+  <div class="searchbar">
+    <input id="global-search" type="search" placeholder="Search stalls or dishes...">
+    <button class="btn" id="searchBtn">Search</button>
+  </div>
+</header>
+
+<main class="container" id="app">
+
+  <div class="controls">
+    <select id="origin"></select>
+    <input id="q" type="text" placeholder="Search by stall name..." />
+    <select id="cuisine">
+      <option value="">All Cuisines</option>
+      <option>Filipino</option>
+      <option>Vegan</option>
+      <option>Fast Food</option>
+      <option>Japanese</option>
+      <option>Snacks</option>
+    </select>
+
+    <select id="diet">
+      <option value="">Any Diet</option>
+      <option value="halal">Halal</option>
+      <option value="vegetarian">Vegetarian</option>
+      <option value="vegan">Vegan</option>
+    </select>
+
+    <input id="max_price" type="number" placeholder="Max Price (₱)" min="0" />
+    <button class="btn" id="apply">Apply Filters</button>
+    <select id="userOrigin"></select>
+    <select id="destination"></select>
+    <button id="routeBtn" class="btn">Show Route</button>
+  </div>
+
+<div class="flex-row">
+<div class="main-layout">
+
+  <div class="top-row">
+    <div class="map-section">
+      <h2>Campus Map</h2>
+      <div class="map-card" id="mapCard"></div>
+    </div>
+
+    <div class="results-section">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0">Recommended Stalls</h2>
+        </div>
+
+      <div id="results" class="results-grid"></div>
+    </div>
+  </div>
+
+  <div class="explain-section">
+    <h3>Explain Recommendation</h3>
+    <div id="explainBox" class="why">
+      Click a stall to see explanation.
+    </div>
+  </div>
+
+</div>
+
+
+
+</main>
+
+<footer>
+  Built for MSYS30 — Data structures & algorithms focused.
+</footer>
+
+
+<script>
+/* ---------- CS50 IDE API ROOT AUTO-DETECT ---------- */
+const API_ROOT = window.location.hostname.includes("cs50")
+  ? `https://${window.location.hostname}:8080`
+  : "http://127.0.0.1:5000";
+
+console.log("Using API:", API_ROOT);
+
+/* ----------------- SAMPLE DATASET ------------------ */
+const nodes = [
+"Gonzaga",
+"JSEC",
+"New Rizal Library",
+"Dorm",
+"IRH",
+"Ebai's",
+"SEC A",
+"SEC B",
+"SEC C",
+"CTC",
+"SOM",
+"Faura",
+"Colayco",
+"Kostka",
+"Berchmans",
+"Bellarmine",
+"Xavier Hall",
+"Old Rizal Library"
+];
+
+
+const foodHubs = [
+  "Gonzaga",
+  "JSEC",
+  "Ebai's",
+  "IRH",
+  "New Rizal Library"
+];
+
+
+
+const campusLocations = [
+  "SEC A", "SEC B", "SEC B",
+  "SOM", "CTC", "Kostka",
+  "Gonzaga", "Berchmans", "Bellarmine",
+  "Faura", "Colayco", "Old Rizal Library",
+  "Dorm", "Xavier Hall", "Covered Courts",
+  "JSEC", "New Rizal Library"
+];
+
+
+
+const graph = {
+
+  "SEC A": [
+    ["SEC B", 2],
+    ["Colayco", 3]
+  ],
+
+  "SEC B": [
+    ["SEC A", 2],
+    ["SEC C", 2]
+  ],
+
+  "SEC C": [
+    ["SEC B", 2],
+    ["CTC", 3],
+    ["SOM", 4]
+  ],
+
+  "CTC": [
+    ["SEC C", 3],
+    ["SOM", 2],
+    ["Faura", 4]
+  ],
+
+  "SOM": [
+    ["SEC C", 4],
+    ["CTC", 2],
+    ["Faura", 3]
+  ],
+
+  "Faura": [
+    ["CTC", 4],
+    ["SOM", 3],
+    ["Colayco", 4],
+    ["Gonzaga", 5]
+  ],
+
+  "Colayco": [
+    ["Faura", 4],
+    ["SEC A", 3],
+    ["Kostka", 3]
+  ],
+
+  "Kostka": [
+    ["Colayco", 3],
+    ["Gonzaga", 3],
+    ["Berchmans", 3]
+  ],
+
+  "Berchmans": [
+    ["Kostka", 3],
+    ["Bellarmine", 2],
+    ["Xavier Hall", 3]
+  ],
+
+  "Bellarmine": [
+    ["Berchmans", 2],
+    ["Old Rizal Library", 3]
+  ],
+
+  "Xavier Hall": [
+    ["Berchmans", 3],
+    ["Old Rizal Library", 3]
+  ],
+
+  "Old Rizal Library": [
+    ["Bellarmine", 3],
+    ["Xavier Hall", 3],
+    ["New Rizal Library", 5]
+  ],
+
+  "Gonzaga": [
+    ["Faura", 5],
+    ["Kostka", 3],
+    ["JSEC", 4]
+  ],
+
+  "JSEC": [
+    ["Gonzaga", 4],
+    ["IRH", 6]
+  ],
+
+  "IRH": [
+    ["JSEC", 6],
+    ["Ebai's", 2]
+  ],
+
+  "Ebai's": [
+    ["IRH", 2],
+    ["Dorm", 3]
+  ],
+
+  "Dorm": [
+    ["Ebai's", 3],
+    ["New Rizal Library", 8]
+  ],
+
+  "New Rizal Library": [
+    ["Dorm", 8],
+    ["Old Rizal Library", 5]
+  ]
+
+};
+
+
+const stalls = [
+  // ========= JSEC =========
+  {
+    id: 1,
+    name: "The Breakfast Club",
+    node: "JSEC",
+    cuisine: "Filipino Breakfast",
+    rating: 4.4,
+    wait: 6,
+    desc: "Breakfast meals and comfort silog",
+    menu: [
+      { name: "Tapsilog", price: 180 },
+      { name: "Longsilog", price: 160 },
+      { name: "Tocilog", price: 160 },
+      { name: "Bangsilog", price: 170 },
+      { name: "Pancakes with salted egg syrup", price: 170 },
+      { name: "French Toast with Butter & Honey", price: 160 },
+      { name: "Omelette Rice", price: 180 },
+      { name: "Corned Beef Silog", price: 170 }
+    ]
+  },
+  {
+    id: 2,
+    name: "Hikori",
+    node: "JSEC",
+    cuisine: "Japanese",
+    rating: 4.6,
+    wait: 8,
+    desc: "Japanese comfort food",
+    menu: [
+      { name: "Chicken Katsu Curry", price: 200 },
+      { name: "Salmon Teriyaki Rice Bowl", price: 190 },
+      { name: "Tonkatsu with rice", price: 190 },
+      { name: "Gyoza (6 pcs)", price: 160 },
+      { name: "Yakitori Skewers", price: 170 },
+      { name: "Ebi Tempura", price: 180 }
+    ]
+  },
+  {
+    id: 3,
+    name: "Baoba",
+    node: "JSEC",
+    cuisine: "Asian Fusion",
+    rating: 4.5,
+    wait: 5,
+    desc: "Bao buns and fusion meals",
+    menu: [
+      { name: "Pork Belly Bao", price: 180 },
+      { name: "Chicken Teriyaki Bao", price: 170 },
+      { name: "Mushroom & Tofu Bao", price: 160 },
+      { name: "Beef Bulgogi Bao", price: 190 },
+      { name: "Spicy Tuna Bao", price: 180 },
+      { name: "Kimchi Bao", price: 170 }
+    ]
+  },
+  {
+    id: 4,
+    name: "Nom Nom",
+    node: "JSEC",
+    cuisine: "Snacks",
+    rating: 4.1,
+    wait: 4,
+    desc: "Comfort food & snacks",
+    menu: [
+      { name: "Chicken Wings (6 pcs)", price: 180 },
+      { name: "Loaded Fries", price: 160 },
+      { name: "Mozzarella Sticks", price: 160 },
+      { name: "Mini Burgers", price: 180 },
+      { name: "Onion Rings", price: 150 },
+      { name: "Nachos with Cheese", price: 170 },
+      { name: "Spicy Popcorn Chicken", price: 170 }
+    ]
+  },
+  {
+    id: 5,
+    name: "Hangkuk",
+    node: "JSEC",
+    cuisine: "Korean",
+    rating: 4.5,
+    wait: 8,
+    desc: "Korean food",
+    menu: [
+      { name: "Kimchi Fried Rice", price: 160 },
+      { name: "Bulgogi Bowl", price: 190 },
+      { name: "Spicy Chicken Bibimbap", price: 180 },
+      { name: "Japchae Noodles", price: 170 },
+      { name: "Tteokbokki", price: 150 },
+      { name: "Gimbap", price: 170 },
+      { name: "Mandu", price: 160 }
+    ]
+  },
+  {
+    id: 6,
+    name: "Bowl Boys",
+    node: "JSEC",
+    cuisine: "Rice Bowls",
+    rating: 4.3,
+    wait: 6,
+    desc: "Rice bowls with different toppings",
+    menu: [
+      { name: "Chicken Teriyaki Bowl", price: 180 },
+      { name: "Beef Bulgogi Bowl", price: 190 },
+      { name: "Tofu & Veggie Bowl", price: 160 },
+      { name: "Spicy Tuna Rice Bowl", price: 180 },
+      { name: "Salmon Teriyaki Bowl", price: 190 },
+      { name: "Chicken Katsu Bowl", price: 180 },
+      { name: "Sweet Chili Chicken Bowl", price: 170 }
+    ]
+  },
+  {
+    id: 7,
+    name: "Tampai",
+    node: "JSEC",
+    cuisine: "Desserts & Drinks",
+    rating: 4.2,
+    wait: 5,
+    desc: "Milk tea and desserts",
+    menu: [
+      { name: "Milk Tea", price: 150 },
+      { name: "Pearl Milk Tea", price: 170 },
+      { name: "Matcha Latte", price: 180 },
+      { name: "Iced Thai Tea", price: 170 },
+      { name: "Pandan Cake Slice", price: 160 },
+      { name: "Ube Cake Slice", price: 160 },
+      { name: "Mango Cheese Tea", price: 180 }
+    ]
+  },
+
+  // ========= GONZAGA =========
+  {
+    id: 14,
+    name: "Jamaican Pattie",
+    node: "Gonzaga",
+    cuisine: "Snacks",
+    rating: 4.6,
+    wait: 3,
+    desc: "Famous Jamaican patties",
+    menu: [
+      { name: "Original Beef", price: 85 },
+      { name: "Beef Pinatubo", price: 95 },
+      { name: "Cheezy Beef", price: 95 },
+      { name: "Cheezy Beefy Tomato", price: 100 },
+      { name: "Cheezy Chicken", price: 95 },
+      { name: "Chicken Pinatubo", price: 100 },
+      { name: "Spicy Tuna", price: 95 },
+      { name: "Cheezy Tuna", price: 100 }
+    ]
+  },
+  {
+    id: 15,
+    name: "Day-Off",
+    node: "Gonzaga",
+    cuisine: "Cafe",
+    rating: 4.4,
+    wait: 8,
+    desc: "Good Coffee, Good Vibes",
+    menu: [
+      { name: "Flat White", price: 180 },
+      { name: "Cortado", price: 170 },
+      { name: "Caramel Macchiato", price: 190 },
+      { name: "Vanilla Latte", price: 180 },
+      { name: "Iced Mocha", price: 190 },
+      { name: "Matcha Latte", price: 180 },
+      { name: "Chai Latte", price: 180 }
+    ]
+  },
+  {
+    id: 17,
+    name: "Good Taste",
+    node: "Gonzaga",
+    cuisine: "Filipino Fast Food",
+    rating: 4.0,
+    wait: 5,
+    desc: "Affordable chicken meals",
+    menu: [
+      { name: "Happy Chickie", price: 120 },
+      { name: "Go Porky", price: 130 },
+      { name: "Go Fish", price: 120 },
+      { name: "Chicken Waffle", price: 100 },
+      { name: "Fries", price: 30 }
+    ]
+  },
+  {
+    id: 19,
+    name: "Potato Corner",
+    node: "Gonzaga",
+    cuisine: "Snacks",
+    rating: 4.8,
+    wait: 2,
+    desc: "Flavored fries",
+    menu: [
+      { name: "Regular Fries", price: 40 },
+      { name: "Large Fries", price: 65 },
+      { name: "Jumbo Fries", price: 97 },
+      { name: "Mega Fries", price: 127 },
+      { name: "Giga Fries", price: 179 },
+      { name: "Tera Fries", price: 239 }
+    ]
+  },
+  {
+    id: 20,
+    name: "Juizi Juice",
+    node: "Gonzaga",
+    cuisine: "Drinks",
+    rating: 4.2,
+    wait: 2,
+    desc: "Fresh fruit juices",
+    menu: [
+      { name: "Honey Calamansi", price: 50 },
+      { name: "Matcha Juice", price: 60 },
+      { name: "Thai Milk Tea", price: 60 },
+      { name: "Ube Juice", price: 60 }
+    ]
+  },
+  {
+    id: 21,
+    name: "Burger Stall",
+    node: "Gonzaga",
+    cuisine: "Fast Food",
+    rating: 4.1,
+    wait: 5,
+    desc: "Classic burgers",
+    menu: [
+      { name: "Cheeseburger", price: 80 },
+      { name: "Bacon Cheeseburger", price: 120 },
+      { name: "Double Patty Burger", price: 140 },
+      { name: "Burger + Fries Combo", price: 150 }
+    ]
+  },
+  {
+    id: 22,
+    name: "Shawarma",
+    node: "Gonzaga",
+    cuisine: "Middle Eastern",
+    rating: 4.2,
+    wait: 4,
+    desc: "Shawarma wraps and rice meals",
+    menu: [
+      { name: "Regular Shawarma", price: 70 },
+      { name: "Shawarma Rice", price: 90 },
+      { name: "Beef Shawarma", price: 100 },
+      { name: "Special Shawarma Rice", price: 120 }
+    ]
+  },
+  {
+    id: 23,
+    name: "Korean Corndog",
+    node: "Gonzaga",
+    cuisine: "Snacks",
+    rating: 4.5,
+    wait: 4,
+    desc: "Crispy Korean corndogs",
+    menu: [
+      { name: "Classic Corndog", price: 70 },
+      { name: "Mozzarella Corndog", price: 90 },
+      { name: "Potato Corndog", price: 100 },
+      { name: "Cheese-Potato Corndog", price: 120 }
+    ]
+  },
+  {
+    id: 24,
+    name: "Ate Rica’s",
+    node: "Gonzaga",
+    cuisine: "Filipino",
+    rating: 4.6,
+    wait: 5,
+    desc: "Silog meals and classics",
+    menu: [
+      { name: "Tapsilog", price: 120 },
+      { name: "Longsilog", price: 110 },
+      { name: "Tocilog", price: 110 },
+      { name: "Porksilog", price: 130 },
+      { name: "Sisigsilog", price: 140 }
+    ]
+  },
+
+  // ========= NEW RIZAL LIBRARY =========
+  {
+    id: 25,
+    name: "Silingan",
+    node: "New Rizal Library",
+    cuisine: "Filipino",
+    rating: 4.2,
+    wait: 5,
+    desc: "Filipino cafeteria comfort food",
+    menu: [
+      { name: "Chicken Adobo", price: 120 },
+      { name: "Pork Sinigang", price: 130 },
+      { name: "Beef Caldereta", price: 150 },
+      { name: "Pancit Canton", price: 100 },
+      { name: "Fried Chicken Meal", price: 120 },
+      { name: "Porkchop Meal", price: 130 },
+      { name: "Garlic Rice", price: 20 },
+      { name: "Plain Rice", price: 15 }
+    ]
+  },
+  {
+    id: 26,
+    name: "Hunger Buster",
+    node: "New Rizal Library",
+    cuisine: "Fast Food",
+    rating: 4.0,
+    wait: 7,
+    desc: "Heavy meals for big hunger",
+    menu: [
+      { name: "Burger Steak with Rice", price: 120 },
+      { name: "Chicken Fillet with Rice", price: 140 },
+      { name: "Pasta with Chicken", price: 130 },
+      { name: "Fries with Dip", price: 80 },
+      { name: "Chicken Nuggets Meal", price: 120 },
+      { name: "Cheeseburger", price: 90 },
+      { name: "Hotdog Meal", price: 100 }
+    ]
+  },
+
+  // ========= DORM =========
+  {
+    id: 27,
+    name: "Ebai's",
+    node: "Dorm",
+    cuisine: "Filipino",
+    rating: 4.5,
+    wait: 4,
+    desc: "Home-style Filipino meals",
+    menu: [
+      { name: "Adobong Manok", price: 110 },
+      { name: "Adobong Baboy", price: 120 },
+      { name: "Bistek Tagalog", price: 130 },
+      { name: "Chicken Afritada", price: 110 },
+      { name: "Pork Giniling", price: 100 },
+      { name: "Pinakbet", price: 95 },
+      { name: "Sinigang na Baboy", price: 120 },
+      { name: "Menudo", price: 110 },
+      { name: "Tortang Talong", price: 85 },
+      { name: "Rice", price: 15 }
+    ]
+  },
+  {
+    id: 28,
+    name: "IRH Cafeteria",
+    node: "Dorm",
+    cuisine: "Filipino",
+    rating: 3.9,
+    wait: 6,
+    desc: "Dormitory kitchen meals",
+    menu: [
+      { name: "Binagoongan Royale", price: 150 },
+      { name: "Chicken Pastel Supreme", price: 140 },
+      { name: "Bistek ala Casa", price: 150 },
+      { name: "Adobo Flakes Prestige", price: 130 },
+      { name: "Kare-Kare Classic Reserve", price: 150 },
+      { name: "Honey Garlic Chicken", price: 130 },
+      { name: "Sweet Chili Fish Fillet", price: 140 },
+      { name: "Laing Crema with Shrimp", price: 120 },
+      { name: "Afritada Royale", price: 130 },
+      { name: "Menudo Especiale", price: 120 },
+      { name: "Rice", price: 25 }
+    ]
+  }
+];
+
+const enrichedStalls = stalls.map(computePriceRange);
+
+/* stalls = stalls.map(computePriceRange);
+
+stalls.forEach(s => {
+  console.log(s.name, s.minPrice, s.maxPrice, s.avgPrice);
+}); */
+
+/* ----------------- ALGORITHMS ------------------ */
+function dijkstra(start){
+  const dist = {};
+  const visited = new Set();
+  nodes.forEach(n => dist[n] = Infinity);
+  dist[start] = 0;
+
+  while(true){
+    let cur = null;
+    let curDist = Infinity;
+    for(const n of nodes){
+      if(!visited.has(n) && dist[n] < curDist){
+        cur = n;
+        curDist = dist[n];
+      }
+    }
+    if(cur === null) break;
+    visited.add(cur);
+
+    for(const [nei,w] of graph[cur]){
+      if(dist[cur] + w < dist[nei]){
+        dist[nei] = dist[cur] + w;
+      }
+    }
+  }
+
+  return dist;
+}
+
+function normalize(v, min, max){
+  if(max === min) return 0.5;
+  return Math.max(0,Math.min(1,(v-min)/(max-min)));
+}
+
+function scoreStalls(list, origin){
+  const distMap = dijkstra(origin);
+
+  const prices = list.map(s=>s.avgPrice);
+  const waits = list.map(s=>s.wait);
+  const ratings = list.map(s=>s.rating);
+  const dists = list.map(s=>distMap[s.node] ?? Infinity);
+
+  const minP = Math.min(...prices), maxP = Math.max(...prices);
+  const minW = Math.min(...waits), maxW = Math.max(...waits);
+  const minR = Math.min(...ratings), maxR = Math.max(...ratings);
+  const minD = Math.min(...dists), maxD = Math.max(...dists);
+
+  const W = {rating:0.4,price:0.2,wait:0.15,distance:0.25};
+
+  return list.map(s=>{
+    const dRaw = distMap[s.node] ?? Infinity;
+    const score =
+      normalize(s.rating,minR,maxR)*W.rating +
+      (1-normalize(s.avgPrice,minP,maxP))*W.price +
+      (1-normalize(s.wait,minW,maxW))*W.wait +
+      (1-normalize(dRaw,minD,maxD))*W.distance;
+
+    return {
+      ...s,
+      distance: dRaw,
+      score: Math.round(score*100)/100,
+      score_breakdown:{
+        rating: normalize(s.rating,minR,maxR),
+        price: 1-normalize(s.price,minP,maxP),
+        wait: 1-normalize(s.wait,minW,maxW),
+        distance: 1-normalize(dRaw,minD,maxD)
+      }
+    };
+  });
+}
+
+/*stalls = stalls.map(computePriceRange);
+
+stalls.forEach(s => {
+  console.log(s.name, s.minPrice, s.maxPrice, s.avgPrice);
+}); */
+
+/* ----------------- UI RENDERING ------------------ */
+
+function stallCard(s){
+return `
+ <div class="card" data-id="${s.id}">
+   <div class="thumb">
+     <img src="images/foodpic.png" alt="${s.name}">
+   </div>
+   <div class="meta">
+     <h3>${s.name}</h3>
+     <p>${s.desc}</p>
+     
+     <div class="badges">
+       <div class="badge">${s.cuisine}</div>
+       <div class="badge">₱${s.minPrice} – ₱${s.maxPrice}</div>
+       <div class="badge">${s.rating} ★</div>
+     </div>
+     <div class="meta-row">
+       <span>Avg Price: ₱${s.avgPrice}</span>
+       <span>${s.distance} units | Score: ${s.score}</span>
+     </div>
+
+     <div style="display:flex; gap:8px; margin-top:8px;">
+        <button class="btn secondary explain-btn">Explain</button>
+        <button class="btn" data-menu>Menu</button>
+     </div>
+
+   </div>
+ </div>
+`;
+}
+
+
+function renderResults(list){
+  const res = document.getElementById("results");
+  res.innerHTML = "";
+  if(list.length === 0){
+    res.innerHTML = "<p>No results.</p>";
+    return;
+  }
+  list.forEach(s=>{
+    const div = document.createElement("div");
+    div.innerHTML = stallCard(s);
+    res.appendChild(div.firstElementChild);
+  });
+}
+
+function showExplanation(s){
+  const box = document.getElementById("explainBox");
+  const b = s.score_breakdown;
+
+  const ratingWeighted = (b.rating * 0.4).toFixed(2);
+  const priceWeighted = (b.price * 0.2).toFixed(2);
+  const waitWeighted = (b.wait * 0.15).toFixed(2);
+  const distanceWeighted = (b.distance * 0.25).toFixed(2);
+
+  box.innerHTML = `
+    <strong style="font-size:18px">${s.name}</strong><br><br>
+    Avg Price: ₱${s.avgPrice} (₱${s.minPrice}–₱${s.maxPrice})<br>
+    Rating: ${s.rating}<br>
+    Wait Time: ${s.wait} mins<br>
+    Distance: ${Math.round(s.distance)} meters<br><br>
+  `;
+
+}
+
+function computePriceRange(stall) {
+
+  // If NO menu, use fallback price
+  if (!stall.menu || stall.menu.length === 0) {
+    const fallback = stall.price || 0;
+    stall.minPrice = fallback;
+    stall.maxPrice = fallback;
+    stall.avgPrice = fallback;
+    return stall;
+  }
+
+  const prices = stall.menu.map(m => m.price);
+
+  stall.minPrice = Math.min(...prices);
+  stall.maxPrice = Math.max(...prices);
+  stall.avgPrice = Math.round(
+    prices.reduce((a, b) => a + b, 0) / prices.length
+  );
+
+  return stall;
+}
+
+
+
+/* ----------------- FILTERS ------------------ */
+
+function applyFilters(){
+  const q = document.getElementById("q").value.toLowerCase();
+  const cuisine = document.getElementById("cuisine").value;
+  const diet = document.getElementById("diet").value;
+  const maxPrice = Number(document.getElementById("max_price").value) || Infinity;
+  const origin = document.getElementById("origin").value;
+
+  let list = stalls.filter(s=>{
+      if(origin && s.node !== origin) return false; // restrict to selected origin
+      if(q && !s.name.toLowerCase().includes(q)) return false;
+      if(cuisine && s.cuisine !== cuisine) return false;
+      if(diet && !s.diet.includes(diet)) return false;
+      if(s.minPrice > maxPrice) return false;
+      return true;
+  });
+
+
+  list = scoreStalls(list, origin);
+  sortAndRender(list);
+}
+
+function sortAndRender(list){
+  // Hardcode sort order to 'score' since the dropdown was removed
+  list.sort((a,b)=>{
+    return b.score - a.score;
+  });
+
+  renderResults(list);
+
+  // add explain handler
+// EXPLAIN BUTTON
+  document.querySelectorAll(".explain-btn").forEach(btn => {
+      btn.onclick = e => {
+          e.stopPropagation();
+          const id = Number(e.target.closest(".card").dataset.id);
+          showExplanation(list.find(x => x.id === id));
+      };
+  });
+
+  // MENU BUTTON
+  document.querySelectorAll("button[data-menu]").forEach(btn => {
+      btn.onclick = e => {
+          e.stopPropagation();
+          const id = Number(e.target.closest(".card").dataset.id);
+          showMenu(list.find(x => x.id === id));
+      };
+  });
+
+  document.querySelectorAll(".card").forEach(card => {
+      card.onclick = () => {
+          document.querySelectorAll(".card").forEach(c => c.classList.remove("selected"));
+          card.classList.add("selected");
+      };
+  });
+
+}
+
+function showMenu(stall) {
+    const popup = document.getElementById("menuPopup");
+    const title = document.getElementById("menuTitle");
+    const items = document.getElementById("menuItems");
+
+    title.textContent = stall.name + " — Menu";
+    items.innerHTML = stall.menu
+        .map(m => `<div style="margin:6px 0">${m.name} — ₱${m.price}</div>`)
+        .join("");
+
+    popup.style.display = "block";
+}
+
+function closeMenu() {
+    document.getElementById("menuPopup").style.display = "none";
+}
+
+/* ----------------- INIT ------------------ */
+
+function init(){
+  const orig = document.getElementById("origin");
+  nodes.forEach(n=>{
+    const opt = document.createElement("option");
+    opt.value = n;
+    opt.textContent = n;
+    orig.appendChild(opt);
+  });
+  orig.value = "JSEC";
+
+  const dest = document.getElementById("destination");
+  nodes.forEach(n=>{
+    const opt = document.createElement("option");
+    opt.value = n;
+    opt.textContent = n;
+    dest.appendChild(opt);
+  });
+  dest.value = "Gonzaga";
+
+
+  const initial = scoreStalls(stalls, "JSEC");
+  sortAndRender(initial);
+
+  const applyBtn = document.getElementById("apply");
+  if (applyBtn) {
+    applyBtn.onclick = applyFilters;
+  }
+
+  const recBtn = document.getElementById("recommendBtn");
+  if (recBtn) {
+    recBtn.onclick = applyFilters;
+  }
+
+  document.getElementById("searchBtn").onclick = ()=>{
+    document.getElementById("q").value = document.getElementById("global-search").value;
+    applyFilters();
+  };
+  
+  // document.getElementById("sortBy").onchange removed
+
+  const originSelect = document.getElementById("userOrigin");
+  const routingNodes = [
+    "Gonzaga", "JSEC", "New Rizal Library", "Dorm",
+    "SEC A", "SEC B", "SEC C",
+    "CTC", "SOM",
+    "Faura", "Colayco",
+    "Kostka", "Berchmans",
+    "Xavier", "Old Rizal Library"
+  ];
+
+  const destinationSelect = document.getElementById("destination");
+  destinationSelect.innerHTML = "";
+
+  const foodHubs = [
+    "Gonzaga",
+    "JSEC",
+    "Ebai's",
+    "IRH",
+    "New Rizal Library"
+  ];
+
+  foodHubs.forEach(n => {
+      const opt = document.createElement("option");
+      opt.value = n;
+      opt.textContent = n;
+      destinationSelect.appendChild(opt);
+  });
+
+  routingNodes.forEach(n => {
+      const opt = document.createElement("option");
+      opt.value = n;
+      opt.textContent = n;
+      originSelect.appendChild(opt);
+  });
+
+  originSelect.value = "SEC A"; 
+}
+
+
+init();
+
+// ==========================
+// LEAFLET ROUTE MAP SYSTEM
+// ==========================
+
+const API_URL = "http://127.0.0.1:5000";
+
+// Initialize map
+const map = L.map("mapCard").setView([14.6396, 121.0765], 17);
+
+// Add OpenStreetMap tiles
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19
+}).addTo(map);
+
+let routeLine = null;
+let markers = {};
+
+// Node coordinates matching your BACKEND NODES
+const nodeCoords = {
+    "JSEC": [14.637918428964557, 121.07669591903688],
+    "Gonzaga": [14.63896098754947, 121.0780155658722],
+    "New Rizal Library": [14.639942636817329, 121.07607364654542],
+    "IRH": [14.63880268407967, 121.07939422130586],
+    "Ebai's": [14.639470586890576, 121.08067095279695],
+
+    // New Buildings
+    "SEC A": [14.63836609192534, 121.07751553331286],
+    "SEC B": [14.63821557346655, 121.07718850804363],
+    "SEC C": [14.638054674310181, 121.07688292705438],
+    "CTC": [14.638298618146228, 121.07665776211495],
+    "SOM": [14.638563322852912, 121.07664167890498],
+    "Faura": [14.639492381942425, 121.07689901361236],
+    "Colayco": [14.63962213848532, 121.07746728703101],
+    "Kostka": [14.639746704694286, 121.0780838100795],
+    "Berchmans": [14.63948200141567, 121.07851805674844],
+    "Xavier Hall": [14.639933553875094, 121.07849125139849],
+    "Old Rizal Library": [14.640219017593969, 121.0775048379572]
+};
+
+
+// Place markers
+const markerNodes = ["Gonzaga", "JSEC", "New Rizal Library", "Ebai's", "IRH"];
+
+markerNodes.forEach(n => {
+  markers[n] = L.marker(nodeCoords[n]).addTo(map).bindPopup(`<b>${n}</b>`);
+});
+
+
+// Hook your existing search button
+document.getElementById("routeBtn").onclick = async () => {
+  const start = document.getElementById("userOrigin").value;
+  const end = document.getElementById("destination").value;
+
+  if (!nodeCoords[start] || !nodeCoords[end]) {
+    alert("Please select valid start and destination.");
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API_URL}/route?start=${start}&end=${end}`);
+    const data = await res.json();
+
+    if (data.error) {
+      alert(data.error);
+      return;
+    }
+
+    drawRoute(data.path);
+
+  } catch {
+    alert("Backend error. Is Flask running?");
+  }
+};
+
+
+
+
+// Draw route
+function drawRoute(path) {
+  if (routeLine) {
+    map.removeLayer(routeLine);
+  }
+
+  const latlngs = path.map(n => nodeCoords[n]);
+
+  routeLine = L.polyline(latlngs, {
+    color: "blue",
+    weight: 5,
+  }).addTo(map);
+
+  map.fitBounds(routeLine.getBounds());
+}
+
+// get lat and long
+map.on("click", function(e) {
+  const lat = e.latlng.lat;
+  const lng = e.latlng.lng;
+  alert(`Latitude: ${lat}\nLongitude: ${lng}`);
+});
+
+
+</script>
+
+  <div id="menuPopup"
+      style="
+        position: fixed;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        width: 300px;
+        display: none;
+        z-index: 9999;
+      ">
+      <h3 id="menuTitle" style="margin-top:0"></h3>
+      <div id="menuItems"></div>
+      <button onclick="closeMenu()"
+              class="btn secondary"
+              style="margin-top:12px; width:100%;">
+          Close
+      </button>
+  </div>
+
+</body>
+</html>
